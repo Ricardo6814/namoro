@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>uma pergunta especial ✦</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- ═══════════════════════════════════════════════
+       ESTILOS
+  ═══════════════════════════════════════════════ -->
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --black:    #08080d;
+      --deep:     #0d0d14;
+      --surface:  #111118;
+      --purple:   #a78bfa;
+      --purple-dim: #7c5cbf;
+      --purple-glow: rgba(167,139,250,0.18);
+      --purple-glow-strong: rgba(167,139,250,0.35);
+      --white:    #f0eef8;
+      --white-dim: rgba(240,238,248,0.55);
+      --border:   rgba(167,139,250,0.15);
+      --border-hover: rgba(167,139,250,0.35);
+      --font-display: 'Cormorant Garamond', serif;
+      --font-body:    'DM Sans', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ── Noise overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.028;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── Ambient glow ── */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 70vw;
+      height: 70vw;
+      background: radial-gradient(circle, rgba(124,92,191,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ══════════════════════════════
+       CANVAS DE PARTÍCULAS
+    ══════════════════════════════ */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ══════════════════════════════
+       TELA INICIAL
+    ══════════════════════════════ */
+    #screen-question {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      gap: 0;
+      text-align: center;
+    }
+
+    .eyebrow {
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 400;
+      letter-spacing: 0.25em;
+      color: var(--purple);
+      text-transform: lowercase;
+      margin-bottom: 1.8rem;
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadeUp 0.9s cubic-bezier(0.16,1,0.3,1) 0.3s forwards;
+    }
+
+    .main-question {
+      font-family: var(--font-display);
+      font-size: clamp(2.6rem, 9vw, 6rem);
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      color: var(--white);
+      margin-bottom: 3rem;
+      max-width: 680px;
+      opacity: 0;
+      transform: translateY(22px);
+      filter: blur(6px);
+      animation: fadeUpBlur 1s cubic-bezier(0.16,1,0.3,1) 0.55s forwards;
+    }
+
+    .main-question em {
+      font-style: italic;
+      color: var(--purple);
+    }
+
+    /* ── Frases do "não" ── */
+    #no-phrase {
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 300;
+      color: var(--white-dim);
+      margin-bottom: 1.4rem;
+      min-height: 1.4em;
+      letter-spacing: 0.04em;
+      transition: opacity 0.35s ease;
+    }
+
+    /* ── Wrapper dos botões ── */
+    .btn-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.4rem;
+      flex-wrap: wrap;
+      position: relative;
+      min-height: 80px;
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadeUp 0.9s cubic-bezier(0.16,1,0.3,1) 0.85s forwards;
+    }
+
+    /* ── Botão SIM ── */
+    #btn-yes {
+      position: relative;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: lowercase;
+      color: var(--white);
+      background: transparent;
+      border: 1px solid var(--border-hover);
+      padding: 0.85rem 2.8rem;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.45s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: 0 0 20px var(--purple-glow), inset 0 0 20px rgba(167,139,250,0.04);
+      transform-origin: center;
+      scale: 1;
+    }
+
+    #btn-yes::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 100px;
+      background: linear-gradient(135deg, rgba(167,139,250,0.12), transparent 60%);
+      pointer-events: none;
+    }
+
+    #btn-yes:hover {
+      box-shadow: 0 0 40px var(--purple-glow-strong), 0 0 80px rgba(167,139,250,0.1);
+      border-color: var(--purple);
+      transform: translateY(-2px);
+    }
+
+    /* ── Botão NÃO ── */
+    #btn-no {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: lowercase;
+      color: rgba(240,238,248,0.3);
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 0.65rem 1.8rem;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: color 0.3s ease, border-color 0.3s ease;
+      position: relative;
+    }
+
+    #btn-no:hover {
+      color: rgba(240,238,248,0.5);
+      border-color: rgba(255,255,255,0.12);
+    }
+
+    /* ══════════════════════════════
+       TELA DO SIM
+    ══════════════════════════════ */
+    #screen-yes {
+      display: none;
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 6rem 2rem 4rem;
+      text-align: center;
+      gap: 0;
+    }
+
+    #screen-yes.visible {
+      display: flex;
+    }
+
+    /* ── Imagem flutuante ── */
+    .floating-image-wrap {
+      position: relative;
+      margin-bottom: 3rem;
+    }
+
+    .floating-image-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -30px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(167,139,250,0.22) 0%, transparent 70%);
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+
+    .cute-image {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      position: relative;
+      z-index: 2;
+      animation: floatImage 4s ease-in-out infinite;
+      filter: drop-shadow(0 0 24px rgba(167,139,250,0.4));
+    }
+
+    /* SVG coração inline (sem imagem externa) */
+    .heart-svg {
+      width: 130px;
+      height: 130px;
+      animation: floatImage 4s ease-in-out infinite;
+      filter: drop-shadow(0 0 28px rgba(167,139,250,0.55));
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ── Texto pós-sim ── */
+    .yes-subtitle {
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      letter-spacing: 0.25em;
+      color: var(--purple);
+      margin-bottom: 1rem;
+      opacity: 0;
+      animation: fadeUp 0.9s ease 0.3s forwards;
+    }
+
+    .yes-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 3.2rem);
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--white);
+      margin-bottom: 0.6rem;
+      opacity: 0;
+      animation: fadeUpBlur 1s ease 0.5s forwards;
+    }
+
+    .yes-sub {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1rem, 2.5vw, 1.5rem);
+      color: var(--white-dim);
+      margin-bottom: 4rem;
+      opacity: 0;
+      animation: fadeUp 0.9s ease 0.75s forwards;
+    }
+
+    /* ══════════════════════════════
+       CONTADOR
+    ══════════════════════════════ */
+    .counter-section {
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 5rem;
+      opacity: 0;
+      animation: fadeUp 0.9s ease 1s forwards;
+    }
+
+    .counter-label {
+      font-family: var(--font-body);
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      color: var(--purple);
+      text-transform: lowercase;
+      margin-bottom: 1.4rem;
+    }
+
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+    }
+
+    .counter-card {
+      background: rgba(17,17,24,0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.4rem 0.5rem;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .counter-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(167,139,250,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .counter-card:hover {
+      border-color: var(--border-hover);
+      box-shadow: 0 0 28px var(--purple-glow);
+    }
+
+    .counter-number {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 300;
+      color: var(--white);
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+
+    .counter-unit {
+      font-family: var(--font-body);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: var(--white-dim);
+      text-transform: lowercase;
+    }
+
+    /* ══════════════════════════════
+       SEÇÃO DE FRASES
+    ══════════════════════════════ */
+    .phrases-section {
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 5rem;
+      opacity: 0;
+      animation: fadeUp 0.9s ease 1.25s forwards;
+    }
+
+    .phrases-label {
+      font-family: var(--font-body);
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      color: var(--purple);
+      text-transform: lowercase;
+      margin-bottom: 2rem;
+    }
+
+    .phrase-display {
+      position: relative;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phrase-text {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1.15rem, 3.5vw, 1.8rem);
+      font-weight: 300;
+      color: var(--white);
+      line-height: 1.4;
+      position: absolute;
+      width: 100%;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .phrase-text.hidden {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+
+    .phrase-text.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Divisória ── */
+    .divider {
+      width: 60px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--purple), transparent);
+      margin: 0 auto 4rem;
+      opacity: 0;
+      animation: fadeUp 0.9s ease 1.4s forwards;
+    }
+
+    /* ══════════════════════════════
+       RODAPÉ
+    ══════════════════════════════ */
+    footer {
+      position: relative;
+      z-index: 10;
+      padding: 3rem 2rem;
+      text-align: center;
+      border-top: 1px solid var(--border);
+    }
+
+    footer::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--purple), transparent);
+    }
+
+    .footer-text {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--white-dim);
+      letter-spacing: 0.02em;
+    }
+
+    .footer-glow {
+      display: inline-block;
+      color: var(--purple);
+    }
+
+    /* ══════════════════════════════
+       ANIMAÇÕES GLOBAIS
+    ══════════════════════════════ */
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUpBlur {
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    @keyframes floatImage {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-14px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.6; transform: scale(1); }
+      50%       { opacity: 1;   transform: scale(1.08); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* ══════════════════════════════
+       TRANSIÇÃO CINEMATOGRÁFICA
+    ══════════════════════════════ */
+    #cinematic-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 9998;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+    }
+
+    #cinematic-overlay.fade-in  { opacity: 1; pointer-events: all; }
+    #cinematic-overlay.fade-out { opacity: 0; pointer-events: none; }
+
+    /* ══════════════════════════════
+       RESPONSIVO
+    ══════════════════════════════ */
+    @media (max-width: 480px) {
+      .counter-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .btn-wrapper {
+        flex-direction: column;
+        gap: 0.8rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Overlay cinematográfico -->
+  <div id="cinematic-overlay"></div>
+
+  <!-- Canvas das partículas -->
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- ══════════════════════════════
+       TELA INICIAL
+  ══════════════════════════════ -->
+  <section id="screen-question">
+    <p class="eyebrow">tem uma pergunta pra você ✦</p>
+
+    <h1 class="main-question">
+      você quer<br /><em>namorar comigo?</em>
+    </h1>
+
+    <p id="no-phrase" style="opacity:0;"> </p>
+
+    <div class="btn-wrapper" id="btn-wrapper">
+      <button id="btn-yes" onclick="handleYes()">sim</button>
+      <button id="btn-no"  onclick="handleNo()">não</button>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════
+       TELA DO SIM
+  ══════════════════════════════ -->
+  <section id="screen-yes">
+
+    <!-- Imagem flutuante (coração SVG inline) -->
+    <div class="floating-image-wrap">
+      <svg class="heart-svg" viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="hg" cx="50%" cy="40%" r="60%">
+            <stop offset="0%"   stop-color="#c4b5fd" />
+            <stop offset="60%"  stop-color="#a78bfa" />
+            <stop offset="100%" stop-color="#6d3fc0" />
+          </radialGradient>
+          <filter id="glow-filter">
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <path
+          d="M50 82 C50 82 8 52 8 28 C8 14 19 5 30 5 C38 5 45 10 50 17 C55 10 62 5 70 5 C81 5 92 14 92 28 C92 52 50 82 50 82Z"
+          fill="url(#hg)"
+          filter="url(#glow-filter)"
+          opacity="0.95"
+        />
+      </svg>
+    </div>
+
+    <p class="yes-subtitle">✦</p>
+    <h2 class="yes-title">sabia que você ia dizer sim 🙂</h2>
+    <p class="yes-sub">então agora começou oficialmente</p>
+
+    <!-- Contador -->
+    <div class="counter-section">
+      <p class="counter-label">◈ desde que você disse sim</p>
+      <div class="counter-grid">
+        <div class="counter-card">
+          <div class="counter-number" id="c-days">00</div>
+          <div class="counter-unit">dias</div>
+        </div>
+        <div class="counter-card">
+          <div class="counter-number" id="c-hours">00</div>
+          <div class="counter-unit">horas</div>
+        </div>
+        <div class="counter-card">
+          <div class="counter-number" id="c-minutes">00</div>
+          <div class="counter-unit">minutos</div>
+        </div>
+        <div class="counter-card">
+          <div class="counter-number" id="c-seconds">00</div>
+          <div class="counter-unit">segundos</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Divisória -->
+    <div class="divider"></div>
+
+    <!-- Frases românticas -->
+    <div class="phrases-section">
+      <p class="phrases-label">◈ coisas que eu pens(e)o</p>
+      <div class="phrase-display">
+        <p class="phrase-text visible" id="phrase-display">você é o lugar mais aconchegante que eu conheço</p>
+      </div>
+    </div>
+
+    <!-- Rodapé -->
+    <footer>
+      <p class="footer-text">
+        só queria fazer algo <span class="footer-glow">especial</span> pra você 🙂
+      </p>
+    </footer>
+
+  </section>
+
+
+  <!-- ══════════════════════════════
+       JAVASCRIPT
+  ══════════════════════════════ -->
+  <script>
+    /* ─────────────────────────────────────────
+       PARTÍCULAS
+    ───────────────────────────────────────── */
+    const canvas = document.getElementById('particle-canvas');
+    const ctx    = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    class Particle {
+      constructor() { this.reset(true); }
+      reset(initial = false) {
+        this.x    = Math.random() * canvas.width;
+        this.y    = initial ? Math.random() * canvas.height : canvas.height + 10;
+        this.size = Math.random() * 1.4 + 0.3;
+        this.speedY = -(Math.random() * 0.4 + 0.1);
+        this.speedX = (Math.random() - 0.5) * 0.2;
+        this.opacity = Math.random() * 0.5 + 0.1;
+        this.pulse = Math.random() * Math.PI * 2;
+      }
+      update() {
+        this.y    += this.speedY;
+        this.x    += this.speedX;
+        this.pulse += 0.012;
+        this.opacity = (Math.sin(this.pulse) * 0.2 + 0.3);
+        if (this.y < -10) this.reset();
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(167,139,250,${this.opacity})`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+
+    /* ─────────────────────────────────────────
+       LÓGICA DO BOTÃO "NÃO"
+    ───────────────────────────────────────── */
+    const noBtn    = document.getElementById('btn-no');
+    const yesBtn   = document.getElementById('btn-yes');
+    const noPhrase = document.getElementById('no-phrase');
+    const wrapper  = document.getElementById('btn-wrapper');
+
+    const noPhrases = [
+      "tem certeza? meu coração tá na torcida 🥺",
+      "esse botão aí é teimoso igual você 🤭",
+      "tenta de novo, por favorzinho?",
+      "o sim tá se sentindo sozinho aí",
+      "será que dá pra repensar? 💭",
+      "eu juro que o sim é mais fofo",
+      "você foge mas eu sei que quer dizer sim",
+      "esse botão não combina com a gente",
+      "olha como o sim tá bonitinho e brilhando ✨",
+      "vai, clica no sim, eu mereço 🙈",
+    ];
+
+    let noCount    = 0;
+    let currentScale = 1;
+    let noBtnScale   = 1;
+
+    function handleNo() {
+      noCount++;
+
+      /* Frase */
+      noPhrase.style.opacity = '0';
+      setTimeout(() => {
+        noPhrase.textContent = noPhrases[(noCount - 1) % noPhrases.length];
+        noPhrase.style.transition = 'opacity 0.35s ease';
+        noPhrase.style.opacity = '1';
+      }, 200);
+
+      /* Botão SIM cresce */
+      currentScale = Math.min(1 + noCount * 0.08, 1.9);
+      yesBtn.style.scale = currentScale;
+      const glowStrength = Math.min(20 + noCount * 10, 80);
+      yesBtn.style.boxShadow = `0 0 ${glowStrength}px rgba(167,139,250,${0.2 + noCount * 0.04}), inset 0 0 20px rgba(167,139,250,0.06)`;
+
+      /* Botão NÃO encolhe e se move */
+      noBtnScale = Math.max(1 - noCount * 0.07, 0.45);
+      noBtn.style.transform = `scale(${noBtnScale})`;
+      noBtn.style.opacity   = String(Math.max(1 - noCount * 0.08, 0.2));
+
+      /* Posição aleatória */
+      const maxX = 140;
+      const maxY = 60;
+      const rx = (Math.random() - 0.5) * maxX * 2;
+      const ry = (Math.random() - 0.5) * maxY * 2;
+      noBtn.style.position   = 'absolute';
+      noBtn.style.transition = 'transform 0.4s cubic-bezier(0.34,1.56,0.64,1), left 0.4s ease, top 0.4s ease, opacity 0.4s ease';
+      noBtn.style.left       = `calc(50% + ${rx}px)`;
+      noBtn.style.top        = `calc(50% + ${ry}px)`;
+      noBtn.style.marginLeft = '0';
+    }
+
+
+    /* ─────────────────────────────────────────
+       LÓGICA DO BOTÃO "SIM"
+    ───────────────────────────────────────── */
+    function handleYes() {
+      const overlay = document.getElementById('cinematic-overlay');
+
+      /* Fade to black */
+      overlay.classList.add('fade-in');
+
+      setTimeout(() => {
+        document.getElementById('screen-question').style.display = 'none';
+        document.getElementById('screen-yes').classList.add('visible');
+
+        /* Fade from black */
+        overlay.classList.remove('fade-in');
+        overlay.classList.add('fade-out');
+
+        /* Iniciar contador */
+        startCounter();
+
+        /* Iniciar frases */
+        startPhrases();
+
+      }, 750);
+    }
+
+
+    /* ─────────────────────────────────────────
+       CONTADOR
+    ───────────────────────────────────────── */
+    let startTime = null;
+
+    function startCounter() {
+      startTime = Date.now();
+      updateCounter();
+      setInterval(updateCounter, 1000);
+    }
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function updateCounter() {
+      if (!startTime) return;
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const days    = Math.floor(elapsed / 86400);
+      const hours   = Math.floor((elapsed % 86400) / 3600);
+      const minutes = Math.floor((elapsed % 3600) / 60);
+      const seconds = elapsed % 60;
+
+      document.getElementById('c-days').textContent    = pad(days);
+      document.getElementById('c-hours').textContent   = pad(hours);
+      document.getElementById('c-minutes').textContent = pad(minutes);
+      document.getElementById('c-seconds').textContent = pad(seconds);
+    }
+
+
+    /* ─────────────────────────────────────────
+       FRASES ROMÂNTICAS
+    ───────────────────────────────────────── */
+    const romanticPhrases = [
+      "você é o lugar mais aconchegante que eu conheço",
+      "meu coração sorri toda vez que penso em você",
+      "queria poder guardar seu sorriso num potinho",
+      "você é a parte boa de qualquer dia ruim",
+      "tô apaixonado(a) por todos os seus jeitinhos",
+      "contigo até o silêncio é gostoso",
+      "você é o meu lugar favorito no mundo",
+      "te conhecer foi o melhor acidente da minha vida",
+      "meu coração já escolheu você há um tempo",
+      "quero ser seu abraço favorito pra sempre",
+    ];
+
+    let phraseIndex = 0;
+
+    function startPhrases() {
+      setInterval(() => {
+        const el = document.getElementById('phrase-display');
+        el.classList.remove('visible');
+        el.classList.add('hidden');
+
+        setTimeout(() => {
+          phraseIndex = (phraseIndex + 1) % romanticPhrases.length;
+          el.textContent = romanticPhrases[phraseIndex];
+          el.classList.remove('hidden');
+          el.classList.add('visible');
+        }, 650);
+
+      }, 4000);
+    }
+  </script>
+
+</body>
+</html>
